@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Punto de venta - Ferretería</title>
+<style>
+:root{--fondo:#e9ecee;--papel:#fff;--tinta:#1d2a33;--gris:#5d6b75;--amarillo:#f5b700;--rojo:#b3261e;--linea:#cbd2d7}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Roboto,sans-serif;background:var(--fondo);color:var(--tinta);padding-bottom:70px}
+header{background:var(--tinta);color:#fff;padding:14px 16px;border-bottom:8px solid;border-image:repeating-linear-gradient(135deg,var(--amarillo) 0 12px,var(--tinta) 12px 24px) 8}
+h1{margin:0;font-size:1.25rem}h2{font-size:1.05rem;margin:4px 0 10px}
+main{padding:12px;max-width:900px;margin:auto}
+section{display:none}section.on{display:block}
+input{width:100%;padding:12px;border:1px solid var(--linea);border-radius:6px;font-size:1rem;margin-bottom:8px;background:#fff;color:var(--tinta)}
+label{font-size:.85rem;color:var(--gris)}
+button{padding:11px 14px;border:0;border-radius:6px;font-size:.95rem;font-weight:600;background:var(--amarillo);color:var(--tinta)}
+button.sec{background:#dde2e6}button.del{background:var(--rojo);color:#fff}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.prod,.fila,.caja{background:var(--papel);border:1px solid var(--linea);border-radius:8px;padding:10px}
+.prod img,.prod .sin{width:100%;height:100px;object-fit:contain;display:grid;place-items:center;font-size:2rem;background:#f3f5f6}
+.prod b{display:block;font-size:.9rem;margin-top:4px}
+small{color:var(--gris)}.precio{font-size:1.1rem;font-weight:700}
+.fila{display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.fila img{width:56px;height:56px;object-fit:contain}.fila .info{flex:1;min-width:140px}
+.caja{margin-top:12px}.total{font-size:1.8rem;font-weight:800;margin:8px 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--tinta)}
+nav button{flex:1;background:none;color:#fff;border-radius:0;padding:18px 2px;font-size:.8rem}
+nav button.on{background:var(--amarillo);color:var(--tinta)}
+#aviso{position:fixed;left:12px;right:12px;bottom:80px;background:var(--tinta);color:#fff;padding:12px;border-radius:6px;text-align:center;display:none}
+#modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:16px}
+#modal .caja{width:100%;max-width:360px}
+#login{position:fixed;inset:0;background:var(--fondo);display:grid;place-items:center;padding:16px;z-index:9}
+#login .caja{width:100%;max-width:340px}
+select{width:100%;padding:12px;border:1px solid var(--linea);border-radius:6px;font-size:1rem;margin-bottom:8px;background:#fff}
+summary{font-weight:700;padding:4px 0 10px}
+.carpeta{border-top:6px solid var(--amarillo)}
+.minis{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.minis div{text-align:center}.minis img{width:70px;height:70px;object-fit:contain;display:block;border:1px solid var(--linea)}
+.ruta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#galeria{position:fixed;inset:0;background:#000e;display:none;overflow:auto;padding:16px;z-index:5;text-align:center}
+#galeria img{max-width:100%;display:block;margin:0 auto 12px}
+</style>
+</head>
+<body>
+<header><h1>Ferretería · Punto de venta</h1></header>
+<main>
+<section id="vender" class="on">
+  <input id="buscarV" placeholder="Buscar por código o nombre (Enter agrega)">
+  <div id="ruta" class="ruta"></div>
+  <div id="catalogo" class="rejilla"></div>
+  <div class="caja">
+    <h2>Cuenta actual</h2>
+    <div id="carrito"></div>
+    <div class="total" id="total">$0.00</div>
+    <label>Pagó con</label><input id="pago" type="number" inputmode="decimal" min="0">
+    <p id="cambio"></p>
+    <button id="cobrar">Cobrar venta</button>
+  </div>
+</section>
+
+<section id="inventario">
+  <details class="caja" id="cajaCat" style="margin:0 0 12px">
+    <summary>Secciones y carpetas</summary>
+    <input id="catNombre" placeholder="Nombre (ej. Pinzas)">
+    <label>Dentro de</label><select id="catPadre"></select>
+    <label>Imagen para identificarla</label><input id="catFoto" type="file" accept="image/*">
+    <div id="catMini" class="minis"></div>
+    <button id="catGuardar">Guardar sección</button>
+    <button class="sec" id="catLimpiar">Cancelar</button>
+    <div id="catLista" style="margin-top:10px"></div>
+  </details>
+  <div class="caja" style="margin:0 0 12px">
+    <h2 id="tituloForm">Nuevo producto</h2>
+    <input id="codigo" placeholder="Código">
+    <input id="nombre" placeholder="Nombre del producto">
+    <input id="precio" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Precio de venta">
+    <input id="stock" type="number" inputmode="numeric" min="0" step="1" placeholder="Existencias">
+    <label>Sección o carpeta</label><select id="categoria"></select>
+    <label>Fotos (hasta 5)</label><input id="foto" type="file" accept="image/*" multiple>
+    <div id="minis" class="minis"></div>
+    <button id="guardar">Guardar producto</button>
+    <button class="sec" id="limpiar">Cancelar</button>
+  </div>
+  <input id="buscarI" placeholder="Buscar en inventario">
+  <div id="lista"></div>
+</section>
+
+<section id="faltantes">
+  <div class="caja" style="margin:0 0 12px">
+    <h2>Productos agotados</h2>
+    <p id="faltTotal"></p>
+    <button id="faltDoc">Descargar documento</button>
+    <button class="sec" id="faltCopiar">Copiar lista</button>
+  </div>
+  <div id="faltLista"></div>
+</section>
+
+<section id="ventas">
+  <div class="caja" style="margin:0 0 12px">Vendido hoy<div class="total" id="hoy"></div></div>
+  <div id="historial"></div>
+</section>
+
+<section id="respaldo">
+  <div class="caja" style="margin:0">
+    <h2>Respaldo de la base de datos</h2>
+    <p>Los datos se guardan en la nube (Firebase) y los puedes ver desde la consola de Firebase. Aun así, haz un respaldo de vez en cuando.</p>
+    <button id="exportar">Descargar respaldo</button>
+    <button class="sec" id="copiar">Copiar respaldo</button>
+    <p><label>Restaurar desde archivo</label><input id="archivo" type="file" accept=".json,application/json,text/plain"></p>
+    <label>O pega aquí el respaldo</label><input id="texto">
+    <button class="sec" id="restaurar">Restaurar texto pegado</button>
+    <p><button class="del" id="salir">Cerrar sesión</button></p>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button class="on" data-v="vender">Vender</button>
+  <button data-v="inventario">Inventario</button>
+  <button data-v="faltantes" id="navF">Faltantes</button>
+  <button data-v="ventas">Ventas</button>
+  <button data-v="respaldo">Respaldo</button>
+</nav>
+<div id="galeria"></div>
+<div id="aviso"></div>
+<div id="modal"><div class="caja"><p id="pregunta"></p><button class="del" id="si">Sí, continuar</button> <button class="sec" id="no">No</button></div></div>
+<div id="login"><div class="caja">
+  <h2>Iniciar sesión</h2>
+  <input id="correo" type="email" placeholder="Correo">
+  <input id="clave" type="password" placeholder="Contraseña">
+  <button id="entrar">Entrar</button>
+  <p id="errLogin"></p>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ====== PEGA AQUÍ LOS DATOS DE TU PROYECTO DE FIREBASE ====== */
+const firebaseConfig={apiKey:"AIzaSyA602RRKoP0b7uFnoiSYlolBPaHFF20yZo",authDomain:"ferreteria-85936.firebaseapp.com",projectId:"ferreteria-85936",storageBucket:"ferreteria-85936.firebasestorage.app",messagingSenderId:"505899224037",appId:"1:505899224037:web:73bcef5f9b33b0782b7d0c"};
+/* ============================================================ */
+
+const $=id=>document.getElementById(id);
+let productos=[], ventas=[], carrito={}, editando=null, imagenes=[], cats=[], actual='', catEditando='', catImagen='', pendCat='', unsub=[];
+const dinero=n=>'$'+n.toFixed(2);
+const limpio=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fotos=p=>p.imgs||(p.img?[p.img]:[]);
+const img=(p,icono='🔧')=>fotos(p)[0]?`<img src="${limpio(fotos(p)[0])}" alt="">`:`<div class="sin">${icono}</div>`;
+const nombreCat=c=>{const padre=cats.find(x=>x.id===c.padre);return (padre?padre.nombre+' / ':'')+c.nombre};
+const seccion=p=>{const c=cats.find(x=>x.id===p.cat);return c?nombreCat(c):'Sin sección'};
+
+function aviso(t){const a=$('aviso');a.textContent=t;a.style.display='block';clearTimeout(a.t);a.t=setTimeout(()=>a.style.display='none',2800)}
+function preguntar(t,accion){$('pregunta').textContent=t;$('modal').style.display='grid';
+  $('si').onclick=()=>{$('modal').style.display='none';accion()};
+  $('no').onclick=()=>$('modal').style.display='none'}
+
+/* ---------- Base de datos en la nube (Firebase) ---------- */
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(), fs=firebase.firestore();
+fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+const col={productos:fs.collection('productos'),ventas:fs.collection('ventas'),categorias:fs.collection('categorias')};
+const idDoc=x=>'k'+encodeURIComponent(String(x)).replace(/\./g,'%2E');
+
+/* Mismo uso de antes: guardarDB((P,V,C)=>{...}, listo). Los cambios se mandan en lotes. */
+function guardarDB(cambios,listo){
+  const ops=[], R=(c,v)=>col[c].doc(idDoc(v));
+  const t=(c,k)=>({
+    put:x=>ops.push(b=>b.set(R(c,x[k]),x)), add:x=>ops.push(b=>b.set(R(c,x[k]),x)),
+    delete:v=>ops.push(b=>b.delete(R(c,v))),
+    sumar:(v,n)=>ops.push(b=>b.update(R(c,v),{stock:firebase.firestore.FieldValue.increment(n)})),
+    clear:()=>(c==='productos'?productos.map(x=>x.codigo):c==='ventas'?ventas.map(x=>x.id):cats.map(x=>x.id)).forEach(v=>ops.push(b=>b.delete(R(c,v))))});
+  cambios(t('productos','codigo'),t('ventas','id'),t('categorias','id'));
+  for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(f=>f(b));b.commit().catch(()=>aviso('No se pudo guardar'))}
+  if(listo)listo();
+}
+function escuchar(){
+  const l=(c,f)=>col[c].onSnapshot(s=>{f(s.docs.map(d=>d.data()));pintar()},()=>aviso('Sin permiso o sin conexión'));
+  unsub=[l('productos',a=>productos=a.sort((x,y)=>x.nombre.localeCompare(y.nombre))),
+         l('ventas',a=>ventas=a.sort((x,y)=>x.id-y.id)),
+         l('categorias',a=>cats=a)];
+}
+auth.onAuthStateChanged(u=>{
+  $('login').style.display=u?'none':'grid';
+  unsub.forEach(f=>f());unsub=[];
+  if(u)escuchar();else{productos=[];ventas=[];cats=[];carrito={};pintar()}
+});
+$('entrar').onclick=()=>auth.signInWithEmailAndPassword($('correo').value.trim(),$('clave').value)
+  .then(()=>$('errLogin').textContent='').catch(()=>$('errLogin').textContent='Correo o contraseña incorrectos');
+$('salir').onclick=()=>auth.signOut();
+
+/* ---------- Pantallas ---------- */
+const coincide=(p,q)=>(p.codigo+' '+p.nombre).toLowerCase().includes(q.toLowerCase());
+function pintar(){
+  const q=$('buscarV').value;
+  if(!cats.some(c=>c.id===actual)) actual='';
+  const aqui=cats.find(c=>c.id===actual);
+  $('ruta').innerHTML=aqui&&!q?`<button class="sec" data-abrir="${limpio(aqui.padre||'')}">← Regresar</button><b>${limpio(nombreCat(aqui))}</b>`:'';
+  const carpetas=q?'':cats.filter(c=>(c.padre||'')===actual).map(c=>
+    `<div class="prod carpeta" data-abrir="${c.id}">${img(c,'📁')}<b>${limpio(c.nombre)}</b></div>`).join('');
+  const lista=productos.filter(x=>q?coincide(x,q):(cats.some(c=>c.id===x.cat)?x.cat:'')===actual);
+  $('catalogo').innerHTML=carpetas+lista.map(x=>
+    `<div class="prod" data-add="${limpio(x.codigo)}">${img(x)}<b>${limpio(x.nombre)}</b><small>${limpio(x.codigo)} · quedan ${x.stock}</small><div class="precio">${dinero(x.precio)}</div>${fotos(x).length?`<button class="sec" data-fotos="${limpio(x.codigo)}">Ver fotos (${fotos(x).length})</button>`:''}</div>`).join('')
+    ||'<p>Aquí no hay productos todavía.</p>';
+  opciones('categoria',cats,'Sin sección');
+  opciones('catPadre',cats.filter(c=>!c.padre&&c.id!==catEditando),'Ninguna (es sección principal)');
+  if(pendCat&&cats.some(c=>c.id===pendCat)){$('categoria').value=pendCat;pendCat=''}
+  $('catLista').innerHTML=cats.map(c=>`<div class="fila">${img(c,'📁')}<div class="info">${limpio(nombreCat(c))}</div><button class="sec" data-cedit="${c.id}">Editar</button><button class="del" data-cdel="${c.id}">Quitar</button></div>`).join('');
+  $('lista').innerHTML=productos.filter(p=>coincide(p,$('buscarI').value)).map(p=>
+    `<div class="fila">${img(p)}<div class="info"><b>${limpio(p.nombre)}</b><br><small>${limpio(p.codigo)} · ${dinero(p.precio)} · ${p.stock} en existencia${p.stock<=5?' ⚠️':''}</small></div><button class="sec" data-edit="${limpio(p.codigo)}">Editar</button><button class="del" data-del="${limpio(p.codigo)}">Quitar</button></div>`).join('');
+  const falta=productos.filter(p=>p.stock<=0);
+  $('faltTotal').textContent=falta.length?falta.length+' producto(s) agotado(s)':'No hay productos agotados 👍';
+  $('faltLista').innerHTML=falta.map(p=>`<div class="fila">${img(p)}<div class="info"><b>${limpio(p.nombre)}</b><br><small>${limpio(p.codigo)} · ${limpio(seccion(p))}</small></div></div>`).join('');
+  $('navF').textContent='Faltantes'+(falta.length?' ('+falta.length+')':'');
+  const hoy=new Date().toDateString();
+  $('hoy').textContent=dinero(ventas.filter(v=>new Date(v.id).toDateString()===hoy).reduce((s,v)=>s+v.total,0));
+  $('historial').innerHTML=[...ventas].reverse().map(v=>
+    `<div class="fila"><div class="info"><b>${dinero(v.total)}</b> <small>${new Date(v.id).toLocaleString('es-MX')}</small><br><small>${v.items.map(i=>i.cant+' × '+limpio(i.nombre)).join(', ')}</small></div><button class="sec" data-anular="${v.id}">Anular</button></div>`).join('');
+  pintarCarrito();
+}
+function opciones(id,lista,vacio){const v=$(id).value;
+  $(id).innerHTML=`<option value="">${vacio}</option>`+lista.map(c=>`<option value="${c.id}">${limpio(nombreCat(c))}</option>`).join('');
+  $(id).value=lista.some(c=>c.id===v)?v:''}
+function minis(){$('minis').innerHTML=imagenes.map((f,i)=>`<div><img src="${limpio(f)}" alt=""><button class="del" data-quitarfoto="${i}">×</button></div>`).join('')}
+const totalCarrito=()=>Object.entries(carrito).reduce((s,[c,n])=>{const p=productos.find(x=>x.codigo===c);return s+(p?Math.round(p.precio*100)*n:0)},0)/100;
+function pintarCarrito(){
+  for(const c in carrito) if(!productos.some(p=>p.codigo===c)) delete carrito[c];
+  $('carrito').innerHTML=Object.entries(carrito).map(([c,n])=>{const p=productos.find(x=>x.codigo===c);
+    return `<div class="fila"><div class="info">${limpio(p.nombre)}<br><small>${n} × ${dinero(p.precio)}</small></div><button class="sec" data-menos="${limpio(c)}">−</button><button class="sec" data-add="${limpio(c)}">+</button></div>`}).join('')||'<small>Toca un producto para agregarlo.</small>';
+  $('total').textContent=dinero(totalCarrito());
+  pintarCambio();
+}
+function pintarCambio(){const c=Number($('pago').value)-totalCarrito();
+  $('cambio').textContent=$('pago').value?(c<0?'Faltan '+dinero(-c):'Cambio: '+dinero(c)):''}
+
+function agregar(codigo){
+  const p=productos.find(x=>x.codigo===codigo);
+  if((carrito[codigo]||0)>=p.stock) return aviso('No hay más existencias');
+  carrito[codigo]=(carrito[codigo]||0)+1;pintarCarrito();
+}
+
+/* ---------- Acciones ---------- */
+document.body.addEventListener('click',e=>{
+  const el=e.target.closest('[data-v],[data-add],[data-menos],[data-edit],[data-del],[data-anular],[data-abrir],[data-fotos],[data-quitarfoto],[data-cedit],[data-cdel]');
+  if(!el) return;
+  const d=el.dataset;
+  if(d.v){document.querySelectorAll('section,nav button').forEach(x=>x.classList.toggle('on',x.id===d.v||x.dataset.v===d.v));scrollTo(0,0)}
+  if(d.add!==undefined) agregar(d.add);
+  if(d.menos!==undefined){if(--carrito[d.menos]<=0) delete carrito[d.menos];pintarCarrito()}
+  if(d.edit!==undefined){const p=productos.find(x=>x.codigo===d.edit);editando=p.codigo;imagenes=[...fotos(p)];minis();$('categoria').value=cats.some(c=>c.id===p.cat)?p.cat:'';
+    ['codigo','nombre','precio','stock'].forEach(k=>$(k).value=p[k]);$('tituloForm').textContent='Editar producto';scrollTo(0,0)}
+  if(d.del!==undefined) preguntar('¿Quitar este producto del inventario?',()=>guardarDB(p=>p.delete(d.del)));
+  if(d.abrir!==undefined){actual=d.abrir;pintar()}
+  if(d.fotos!==undefined){$('galeria').innerHTML=fotos(productos.find(x=>x.codigo===d.fotos)).map(f=>`<img src="${limpio(f)}" alt="">`).join('')+'<button id="cerrar">Cerrar</button>';
+    $('galeria').style.display='block';$('cerrar').onclick=()=>$('galeria').style.display='none'}
+  if(d.quitarfoto!==undefined){imagenes.splice(Number(d.quitarfoto),1);minis()}
+  if(d.cedit){const c=cats.find(x=>x.id===d.cedit);catEditando=c.id;catImagen=c.img||'';pintar();
+    $('catNombre').value=c.nombre;$('catPadre').value=c.padre||'';vistaCat();scrollTo(0,0)}
+  if(d.cdel) preguntar('¿Quitar esta carpeta? Sus productos no se borran, suben un nivel.',()=>{
+    const padre=(cats.find(x=>x.id===d.cdel)||{}).padre||'';
+    guardarDB((P,V,C)=>{C.delete(d.cdel);
+      cats.filter(c=>c.padre===d.cdel).forEach(c=>C.put({...c,padre}));
+      productos.filter(x=>x.cat===d.cdel).forEach(x=>P.put({...x,cat:padre}))},limpiarCat);
+  });
+  if(d.anular) preguntar('¿Anular la venta y regresar los productos?',()=>{
+    const venta=ventas.find(v=>v.id==d.anular);
+    guardarDB((P,V)=>{venta.items.forEach(i=>{if(productos.some(p=>p.codigo===i.codigo))P.sumar(i.codigo,i.cant)});V.delete(venta.id)});
+  });
+});
+
+function limpiarForm(){editando=null;imagenes=[];minis();$('categoria').value='';['codigo','nombre','precio','stock','foto'].forEach(k=>$(k).value='');$('tituloForm').textContent='Nuevo producto'}
+$('limpiar').onclick=limpiarForm;
+
+/* Reduce la foto para que la base de datos no pese demasiado */
+const reducir=f=>new Promise((ok,mal)=>{const i=new Image(), url=URL.createObjectURL(f);
+  i.onload=()=>{const k=Math.min(1,400/Math.max(i.width,i.height)),c=document.createElement('canvas');
+    c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
+    URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.75))};
+  i.onerror=mal;i.src=url});
+$('foto').onchange=async e=>{
+  for(const f of [...e.target.files]){
+    if(imagenes.length>=5){aviso('Máximo 5 fotos por producto');break}
+    try{imagenes.push(await reducir(f))}catch(x){aviso('No se pudo leer una foto')}
+  }
+  e.target.value='';minis();
+};
+
+/* ---------- Secciones y carpetas ---------- */
+function vistaCat(){$('catMini').innerHTML=catImagen?`<img src="${limpio(catImagen)}" alt="">`:''}
+function limpiarCat(){catEditando='';catImagen='';$('catNombre').value='';$('catPadre').value='';$('catFoto').value='';vistaCat();pintar()}
+$('catLimpiar').onclick=limpiarCat;
+$('catFoto').onchange=async e=>{if(!e.target.files[0])return;
+  try{catImagen=await reducir(e.target.files[0]);vistaCat()}catch(x){aviso('No se pudo leer la foto')}};
+$('catGuardar').onclick=()=>{
+  const c={id:catEditando||'c'+Date.now(),nombre:$('catNombre').value.trim(),padre:$('catPadre').value,img:catImagen};
+  if(!c.nombre) return aviso('Escribe el nombre');
+  if(c.padre&&cats.some(x=>x.padre===c.id)) return aviso('Esta sección tiene carpetas dentro; debe quedar como principal');
+  guardarDB((P,V,C)=>C.put(c),()=>{pendCat=c.id;limpiarCat();aviso('Sección guardada')});
+};
+
+$('guardar').onclick=()=>{
+  const p={codigo:$('codigo').value.trim(),nombre:$('nombre').value.trim(),precio:Number($('precio').value),stock:Number($('stock').value),cat:$('categoria').value,imgs:[...imagenes]};
+  if(!p.codigo||!p.nombre||!(p.precio>0)||!(p.stock>=0)||!Number.isInteger(p.stock)) return aviso('Revisa código, nombre, precio y existencias (enteros)');
+  if(p.codigo!==editando && productos.some(x=>x.codigo===p.codigo)) return aviso('Ese código ya existe');
+  guardarDB(P=>{if(editando&&editando!==p.codigo)P.delete(editando);P.put(p)},()=>{limpiarForm();aviso('Producto guardado')});
+};
+
+$('cobrar').onclick=()=>{
+  const total=totalCarrito();
+  if(!total) return aviso('La cuenta está vacía');
+  if($('pago').value && Number($('pago').value)<total) return aviso('El pago no alcanza');
+  const items=Object.entries(carrito).map(([c,n])=>{const p=productos.find(x=>x.codigo===c);return{codigo:c,nombre:p.nombre,precio:p.precio,cant:n}});
+  if(items.some(i=>i.cant>productos.find(p=>p.codigo===i.codigo).stock)) return aviso('No alcanzan las existencias');
+  guardarDB((P,V)=>{
+    items.forEach(i=>P.sumar(i.codigo,-i.cant));
+    V.add({id:Date.now(),items,total});
+  },()=>{carrito={};$('pago').value='';pintarCarrito();aviso('Venta registrada: '+dinero(total))});
+};
+
+$('buscarV').oninput=$('buscarI').oninput=pintar;
+$('buscarV').onkeydown=e=>{if(e.key!=='Enter')return;const c=e.target.value.trim();
+  if(productos.some(p=>p.codigo===c)){agregar(c);e.target.value='';pintar()}};
+$('pago').oninput=pintarCambio;
+
+/* ---------- Faltantes ---------- */
+const agotados=()=>productos.filter(p=>p.stock<=0);
+function copiarTexto(t,ok){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();
+  const r=document.execCommand('copy');a.remove();aviso(r?ok:'No se pudo copiar')}
+$('faltDoc').onclick=()=>{
+  const f=agotados();if(!f.length) return aviso('No hay productos agotados');
+  const fecha=new Date().toLocaleDateString('es-MX');
+  const h=`<html><head><meta charset="UTF-8"></head><body><h2>Productos faltantes - ${fecha}</h2>
+<table border="1" cellpadding="6" style="border-collapse:collapse"><tr><th>Código</th><th>Producto</th><th>Sección</th><th>Cantidad a pedir</th></tr>
+${f.map(p=>`<tr><td>${limpio(p.codigo)}</td><td>${limpio(p.nombre)}</td><td>${limpio(seccion(p))}</td><td></td></tr>`).join('')}</table></body></html>`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'application/msword'}));
+  a.download='faltantes_'+new Date().toISOString().slice(0,10)+'.doc';a.click();
+  aviso('Si no aparece el archivo, usa Copiar lista');
+};
+$('faltCopiar').onclick=()=>{
+  const f=agotados();if(!f.length) return aviso('No hay productos agotados');
+  copiarTexto('Productos faltantes - '+new Date().toLocaleDateString('es-MX')+'\n'+f.map(p=>'• '+p.codigo+' - '+p.nombre+' ('+seccion(p)+')').join('\n'),'Lista copiada');
+};
+
+/* ---------- Respaldo ---------- */
+const datos=()=>JSON.stringify({productos,ventas,categorias:cats});
+$('exportar').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([datos()],{type:'application/json'}));
+  a.download='respaldo_ferreteria.json';a.click();aviso('Si no aparece el archivo, usa Copiar respaldo')};
+$('copiar').onclick=()=>copiarTexto(datos(),'Copiado. Pégalo en un lugar seguro');
+function importar(txt){
+  let d;try{d=JSON.parse(txt);if(!Array.isArray(d.productos)||!Array.isArray(d.ventas))throw 0}catch(e){return aviso('El respaldo no es válido')}
+  preguntar('Esto reemplaza todos los datos actuales. ¿Continuar?',()=>guardarDB((P,V,C)=>{
+    P.clear();V.clear();C.clear();(d.categorias||[]).forEach(x=>C.put(x));d.productos.forEach(x=>P.put(x));d.ventas.forEach(x=>V.put(x));
+  },()=>{carrito={};pintarCarrito();aviso('Respaldo restaurado')}));
+}
+$('archivo').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(importar);e.target.value=''};
+$('restaurar').onclick=()=>importar($('texto').value);
+</script>
+</body>
+</html>
