@@ -39,23 +39,50 @@ summary{font-weight:700;padding:4px 0 10px}
 .ruta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 #galeria{position:fixed;inset:0;background:#000e;display:none;overflow:auto;padding:16px;z-index:5;text-align:center}
 #galeria img{max-width:100%;display:block;margin:0 auto 12px}
+.pv{display:grid;grid-template-columns:280px 1fr;gap:12px;align-items:start}
+.cuenta{margin:0;position:sticky;top:8px}
+.cab{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.cab .total{margin:0;font-size:1.5rem}
+#verCuenta{display:none}
+.prod{position:relative}
+.prod.en{background:#fff3c4;outline:3px solid var(--amarillo);transform:scale(.96);box-shadow:inset 0 3px 8px #0003}
+.prod:active{transform:scale(.95)}
+.ins{position:absolute;top:6px;right:6px;background:var(--amarillo);color:var(--tinta);border-radius:12px;padding:2px 9px;display:none}
+.mini{width:84px;margin:0}
+#camara{position:fixed;inset:0;background:#000e;display:none;z-index:8;padding:12px;text-align:center}
+#lector{max-width:420px;margin:0 auto 12px}
+#aviso{z-index:9}
+nav{height:62px}
+@media(max-width:700px){
+.pv{display:block}
+.cuenta{position:fixed;left:0;right:0;bottom:62px;z-index:4;border-radius:14px 14px 0 0;border-width:2px 0 0}
+#verCuenta{display:block}
+#detalle{display:none;max-height:38vh;overflow:auto}
+.cuenta.abierta #detalle{display:block}
+#vender{padding-bottom:110px}
+#aviso{bottom:150px}
+}
 </style>
 </head>
 <body>
 <header><h1>Ferretería · Punto de venta</h1></header>
 <main>
 <section id="vender" class="on">
-  <input id="buscarV" placeholder="Buscar por código o nombre (Enter agrega)">
-  <div id="ruta" class="ruta"></div>
-  <div id="catalogo" class="rejilla"></div>
-  <div class="caja">
-    <h2>Cuenta actual</h2>
-    <div id="carrito"></div>
-    <div class="total" id="total">$0.00</div>
-    <label>Pagó con</label><input id="pago" type="number" inputmode="decimal" min="0">
-    <p id="cambio"></p>
-    <button id="cobrar">Cobrar venta</button>
+ <div class="pv">
+  <div class="caja cuenta" id="cuenta">
+    <div class="cab"><div><small id="nItems">0 art.</small><div class="total" id="total">$0.00</div></div><button class="sec" id="verCuenta">Ver ▲</button><button id="cobrar">Cobrar</button></div>
+    <div id="detalle">
+      <div id="carrito"></div>
+      <label>Pagó con</label><input id="pago" type="number" inputmode="decimal" min="0">
+      <p id="cambio"></p>
+    </div>
   </div>
+  <div class="izq">
+    <div style="display:flex;gap:8px"><input id="buscarV" placeholder="Buscar por código o nombre (Enter agrega)"><button class="sec bCam" style="margin-bottom:8px">📷</button></div>
+    <div id="ruta" class="ruta"></div>
+    <div id="catalogo" class="rejilla"></div>
+  </div>
+ </div>
 </section>
 
 <section id="inventario">
@@ -71,6 +98,7 @@ summary{font-weight:700;padding:4px 0 10px}
   </details>
   <div class="caja" style="margin:0 0 12px">
     <h2 id="tituloForm">Nuevo producto</h2>
+    <button class="sec bCam" style="margin-bottom:8px">📷 Escanear código</button>
     <input id="codigo" placeholder="Código">
     <input id="nombre" placeholder="Nombre del producto">
     <input id="precio" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Precio de venta">
@@ -89,6 +117,9 @@ summary{font-weight:700;padding:4px 0 10px}
   <div class="caja" style="margin:0 0 12px">
     <h2>Productos agotados</h2>
     <p id="faltTotal"></p>
+    <label>Piezas por escaneo (al recibir mercancía)</label><input id="cantEsc" type="number" min="1" value="1">
+    <p><small>Aquí, cada código escaneado suma existencias al producto.</small></p>
+    <button class="sec bCam">📷 Escanear con cámara</button>
     <button id="faltDoc">Descargar documento</button>
     <button class="sec" id="faltCopiar">Copiar lista</button>
   </div>
@@ -122,6 +153,7 @@ summary{font-weight:700;padding:4px 0 10px}
   <button data-v="respaldo">Respaldo</button>
 </nav>
 <div id="galeria"></div>
+<div id="camara"><button class="del" id="cerrarCam">Cerrar cámara</button><div id="lector"></div></div>
 <div id="aviso"></div>
 <div id="modal"><div class="caja"><p id="pregunta"></p><button class="del" id="si">Sí, continuar</button> <button class="sec" id="no">No</button></div></div>
 <div id="login"><div class="caja">
@@ -209,7 +241,7 @@ function pintar(){
     `<div class="fila">${img(p)}<div class="info"><b>${limpio(p.nombre)}</b><br><small>${limpio(p.codigo)} · ${dinero(p.precio)} · ${p.stock} en existencia${p.stock<=5?' ⚠️':''}</small></div><button class="sec" data-edit="${limpio(p.codigo)}">Editar</button><button class="del" data-del="${limpio(p.codigo)}">Quitar</button></div>`).join('');
   const falta=productos.filter(p=>p.stock<=0);
   $('faltTotal').textContent=falta.length?falta.length+' producto(s) agotado(s)':'No hay productos agotados 👍';
-  $('faltLista').innerHTML=falta.map(p=>`<div class="fila">${img(p)}<div class="info"><b>${limpio(p.nombre)}</b><br><small>${limpio(p.codigo)} · ${limpio(seccion(p))}</small></div></div>`).join('');
+  $('faltLista').innerHTML=falta.map(p=>`<div class="fila">${img(p)}<div class="info"><b>${limpio(p.nombre)}</b><br><small>${limpio(p.codigo)} · ${limpio(seccion(p))}</small></div><input class="mini" type="number" min="1" inputmode="numeric" placeholder="Llegó" data-q="${limpio(p.codigo)}"><button data-sumar="${limpio(p.codigo)}">Sumar</button><button class="sec" data-fedit="${limpio(p.codigo)}">Editar</button></div>`).join('');
   $('navF').textContent='Faltantes'+(falta.length?' ('+falta.length+')':'');
   const hoy=new Date().toDateString();
   $('hoy').textContent=dinero(ventas.filter(v=>new Date(v.id).toDateString()===hoy).reduce((s,v)=>s+v.total,0));
@@ -226,7 +258,7 @@ function pintarCarrito(){
   for(const c in carrito) if(!productos.some(p=>p.codigo===c)) delete carrito[c];
   $('carrito').innerHTML=Object.entries(carrito).map(([c,n])=>{const p=productos.find(x=>x.codigo===c);
     return `<div class="fila"><div class="info">${limpio(p.nombre)}<br><small>${n} × ${dinero(p.precio)}</small></div><button class="sec" data-menos="${limpio(c)}">−</button><button class="sec" data-add="${limpio(c)}">+</button></div>`}).join('')||'<small>Toca un producto para agregarlo.</small>';
-  $('total').textContent=dinero(totalCarrito());
+  $('total').textContent=dinero(totalCarrito());$('nItems').textContent=Object.values(carrito).reduce((a,b)=>a+b,0)+' art.';marcar();
   pintarCambio();
 }
 function pintarCambio(){const c=Number($('pago').value)-totalCarrito();
@@ -238,16 +270,26 @@ function agregar(codigo){
   carrito[codigo]=(carrito[codigo]||0)+1;pintarCarrito();
 }
 
+const ir=v=>{document.querySelectorAll('section,nav button').forEach(x=>x.classList.toggle('on',x.id===v||x.dataset.v===v));scrollTo(0,0)};
+function editar(c){const p=productos.find(x=>x.codigo===c);if(!p)return;editando=p.codigo;imagenes=[...fotos(p)];minis();
+  $('categoria').value=cats.some(x=>x.id===p.cat)?p.cat:'';['codigo','nombre','precio','stock'].forEach(k=>$(k).value=p[k]);$('tituloForm').textContent='Editar producto';scrollTo(0,0)}
+function marcar(){document.querySelectorAll('#catalogo .prod[data-add]').forEach(e=>{const n=carrito[e.dataset.add]||0;e.classList.toggle('en',n>0);
+  let b=e.querySelector('.ins');if(n&&!b){b=document.createElement('b');b.className='ins';e.appendChild(b)}if(b){b.textContent='×'+n;b.style.display=n?'block':'none'}})}
+$('verCuenta').onclick=()=>{$('cuenta').classList.toggle('abierta');$('verCuenta').textContent=$('cuenta').classList.contains('abierta')?'Ocultar ▼':'Ver ▲'};
+
 /* ---------- Acciones ---------- */
 document.body.addEventListener('click',e=>{
-  const el=e.target.closest('[data-v],[data-add],[data-menos],[data-edit],[data-del],[data-anular],[data-abrir],[data-fotos],[data-quitarfoto],[data-cedit],[data-cdel]');
+  const el=e.target.closest('[data-v],[data-add],[data-menos],[data-edit],[data-del],[data-anular],[data-abrir],[data-fotos],[data-quitarfoto],[data-cedit],[data-cdel],[data-sumar],[data-fedit]');
   if(!el) return;
   const d=el.dataset;
-  if(d.v){document.querySelectorAll('section,nav button').forEach(x=>x.classList.toggle('on',x.id===d.v||x.dataset.v===d.v));scrollTo(0,0)}
+  if(d.v) ir(d.v);
+  if(d.fedit!==undefined){editar(d.fedit);ir('inventario')}
+  if(d.sumar!==undefined){const q=[...document.querySelectorAll('[data-q]')].find(x=>x.dataset.q===d.sumar),n=parseInt(q&&q.value);
+    if(!(n>0)) return aviso('Escribe cuántas llegaron');
+    guardarDB(P=>P.sumar(d.sumar,n));aviso('Se sumaron '+n+' pieza(s)')}
   if(d.add!==undefined) agregar(d.add);
   if(d.menos!==undefined){if(--carrito[d.menos]<=0) delete carrito[d.menos];pintarCarrito()}
-  if(d.edit!==undefined){const p=productos.find(x=>x.codigo===d.edit);editando=p.codigo;imagenes=[...fotos(p)];minis();$('categoria').value=cats.some(c=>c.id===p.cat)?p.cat:'';
-    ['codigo','nombre','precio','stock'].forEach(k=>$(k).value=p[k]);$('tituloForm').textContent='Editar producto';scrollTo(0,0)}
+  if(d.edit!==undefined) editar(d.edit);
   if(d.del!==undefined) preguntar('¿Quitar este producto del inventario?',()=>guardarDB(p=>p.delete(d.del)));
   if(d.abrir!==undefined){actual=d.abrir;pintar()}
   if(d.fotos!==undefined){$('galeria').innerHTML=fotos(productos.find(x=>x.codigo===d.fotos)).map(f=>`<img src="${limpio(f)}" alt="">`).join('')+'<button id="cerrar">Cerrar</button>';
@@ -339,6 +381,45 @@ $('faltCopiar').onclick=()=>{
   const f=agotados();if(!f.length) return aviso('No hay productos agotados');
   copiarTexto('Productos faltantes - '+new Date().toLocaleDateString('es-MX')+'\n'+f.map(p=>'• '+p.codigo+' - '+p.nombre+' ('+seccion(p)+')').join('\n'),'Lista copiada');
 };
+
+/* ---------- Lector de códigos de barras ---------- */
+function escaneo(c){
+  c=c.trim();if(!c)return;
+  const s=document.querySelector('section.on').id,p=productos.find(x=>x.codigo===c);
+  if(s==='vender'){if(!p)return aviso('Código '+c+' no registrado');agregar(c);aviso('+ '+p.nombre)}
+  else if(s==='inventario'){if(p){editar(c);aviso('Producto encontrado: '+p.nombre)}else{limpiarForm();$('codigo').value=c;$('nombre').focus();aviso('Código nuevo: llena los datos')}}
+  else if(s==='faltantes'){if(!p)return aviso('Código '+c+' no registrado: agrégalo en Inventario');
+    const n=Math.max(1,parseInt($('cantEsc').value)||1);guardarDB(P=>P.sumar(c,n));aviso(p.nombre+' +'+n+' → '+(p.stock+n)+' en existencia')}
+}
+/* Pistola (USB o Bluetooth): escribe muy rápido el código y manda Enter */
+let buf='',t0=0,tl=0;
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  const n=Date.now();
+  if(e.key==='Enter'){
+    const sec=document.querySelector('section.on').id;
+    if(['vender','inventario','faltantes'].includes(sec)&&buf.length>=3&&(tl-t0)/(buf.length-1)<60){
+      e.preventDefault();e.stopPropagation();const t=e.target;
+      if(t.tagName==='INPUT'&&t.value.endsWith(buf)){t.value=t.value.slice(0,-buf.length);if(t.oninput)t.oninput()}
+      escaneo(buf)}
+    buf='';return}
+  if(e.key.length!==1)return;
+  if(n-tl>80||!buf){buf='';t0=n}
+  buf+=e.key;tl=n;
+},true);
+/* Cámara */
+let cam=null,ultimo='',tUlt=0;
+async function abrirCamara(){
+  $('camara').style.display='block';
+  try{
+    if(!window.Html5Qrcode)await new Promise((ok,mal)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js';s.onload=ok;s.onerror=mal;document.head.appendChild(s)});
+    cam=new Html5Qrcode('lector',{experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+    await cam.start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:140}},t=>{
+      const n=Date.now();if(t===ultimo&&n-tUlt<2000)return;ultimo=t;tUlt=n;escaneo(t);if(navigator.vibrate)navigator.vibrate(60)},()=>{});
+  }catch(e){aviso('No se pudo abrir la cámara (revisa el permiso)');cerrarCamara()}
+}
+function cerrarCamara(){$('camara').style.display='none';if(cam){const c=cam;cam=null;c.stop().then(()=>c.clear()).catch(()=>{})}}
+document.querySelectorAll('.bCam').forEach(b=>b.onclick=abrirCamara);$('cerrarCam').onclick=cerrarCamara;
 
 /* ---------- Respaldo ---------- */
 const datos=()=>JSON.stringify({productos,ventas,categorias:cats});
